@@ -77,16 +77,34 @@ public class ClientMain {
         int porto = args.length > 2 ? Integer.parseInt(args[2]) : 5000;
 
         char[] palavraPasse = lerPalavraPasse(nome);
-        Path ficheiroIdentidade = Path.of("dados", nome + ".id");
-        Identidade identidade = Identidade.carregarOuCriar(ficheiroIdentidade, nome, palavraPasse);
+        Identidade identidade;
+        Contactos gestorContactos;
+        GestorCadeias cadeiasRececao;
+        try {
+            Path ficheiroIdentidade = Path.of("dados", nome + ".id");
+            identidade = Identidade.carregarOuCriar(ficheiroIdentidade, nome, palavraPasse);
 
-        Path ficheiroContactos = Path.of("dados", nome + ".contactos");
-        Contactos gestorContactos = Contactos.carregar(ficheiroContactos, identidade);
+            Path ficheiroContactos = Path.of("dados", nome + ".contactos");
+            gestorContactos = Contactos.carregar(ficheiroContactos, identidade);
 
-        Path ficheiroCadeias = Path.of("dados", nome + ".cadeias");
-        GestorCadeias cadeiasRececao = GestorCadeias.carregar(ficheiroCadeias, identidade);
+            Path ficheiroCadeias = Path.of("dados", nome + ".cadeias");
+            cadeiasRececao = GestorCadeias.carregar(ficheiroCadeias, identidade);
+        } catch (Exception e) {
+            // Palavra-passe errada ou ficheiro alterado: mostra so o motivo e termina (fail-safe).
+            System.out.println("Erro: " + e.getMessage());
+            return;
+        }
 
-        try (Socket socket = new Socket(host, porto);
+        Socket ligacao;
+        try {
+            ligacao = new Socket(host, porto);
+        } catch (IOException e) {
+            System.out.println("Erro: nao foi possivel ligar ao relay em " + host + ":" + porto
+                    + ". O relay esta a correr?");
+            return;
+        }
+
+        try (Socket socket = ligacao;
              DataInputStream in = new DataInputStream(socket.getInputStream());
              DataOutputStream out = new DataOutputStream(socket.getOutputStream())) {
 
